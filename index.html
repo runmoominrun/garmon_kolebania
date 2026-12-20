@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Гармонические колебания</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+/* ===== Переменные ===== */
+:root {
+  --primary: #2563EB;
+  --primary-dark: #1E3A8A;
+  --primary-light: #DBEAFE;
+  --accent: #D35BCA;
+  --accent-dark: #B845B0;
+  --accent-light: #F5D0F0;
+
+  --bg-body: #F1F5F9;
+  --bg-card: #FFFFFF;
+
+  --text-main: #0F172A;
+  --text-muted: #475569;
+
+  --success: #10B981;
+  --error: #EF4444;
+
+  --border: #E2E8F0;
+  --surface: #F8FAFC;
+  --muted: #94A3B8;
+  --dot: #CBD5E1;
+
+  --shadow-sharp: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 10px 15px -3px rgba(37, 99, 235, 0.15), 0 4px 6px -2px rgba(37, 99, 235, 0.1);
+}
+
+/* ===== Базовые стили ===== */
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg-body);
+  font-family: Montserrat, sans-serif;
+  color: var(--text-main);
+  overflow-x: hidden;
+  min-height: 100vh;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.controlCard::-webkit-scrollbar { width: 6px; }
+.controlCard::-webkit-scrollbar-track { background: transparent; }
+.controlCard::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 10px; }
+.controlCard::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+.container {
+  position: relative;
+  max-width: 1450px;
+  height: calc(100vh - 24px);
+  min-height: 580px;
+  margin: auto;
+  background: var(--bg-card);
+  border-radius: 20px;
+  padding: 20px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.15);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* ===== Шапка ===== */
+header {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 20px 16px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--accent) 100%);
+  box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.4);
+  flex-shrink: 0;
+}
+
+header h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.5vw, 40px);
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  line-height: 1.2;
+  color: #FFFFFF;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.waveDecoration {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 20px;
+  opacity: 0.15;
+}
+
+/* ===== Вкладки ===== */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+
+.tab {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: 800 13px Montserrat, sans-serif;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  touch-action: manipulation;
+}
+
+.tab:hover {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-color: var(--primary-light);
+  transform: translateY(-2px);
+}
+
+.tab:active { transform: translateY(0); }
+
+.tab.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+/* ===== Рабочая область ===== */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: var(--shadow-sharp);
+  transition: box-shadow 0.3s ease;
+}
+
+.card:hover { box-shadow: var(--shadow-hover); }
+
+.graphCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.graphTitle {
+  text-align: center;
+  color: var(--primary-dark);
+  font-weight: 800;
+  font-size: 18px;
+  margin: 0 0 16px;
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  max-height: 62vh;
+  display: block;
+  background: white;
+  margin: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.controlCard { overflow-y: auto; }
+
+.card h2 {
+  color: var(--primary);
+  font-size: 18px;
+  margin: 0 0 18px;
+  font-weight: 800;
+}
+
+/* ===== Поля ввода ===== */
+.field { margin-bottom: 16px; }
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  margin-bottom: 6px;
+  color: var(--text-main);
+}
+
+input,
+select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font: 600 14px Montserrat, sans-serif;
+  color: var(--text-main);
+  background: var(--surface);
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: white;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+input.correct,
+select.correct {
+  border-color: var(--success);
+  background: #ECFDF5;
+  color: #065F46;
+}
+
+input.wrong,
+select.wrong {
+  border-color: var(--error);
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.hintText {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+/* ===== Кнопки ===== */
+.btn {
+  width: 100%;
+  padding: 14px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: white;
+  font: 800 14px Montserrat, sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+.btn:hover {
+  background: var(--primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.btn.orange {
+  background: var(--accent);
+  box-shadow: 0 4px 12px rgba(211, 91, 202, 0.3);
+}
+
+.btn.orange:hover {
+  background: var(--accent-dark);
+  box-shadow: 0 6px 16px rgba(211, 91, 202, 0.4);
+}
+
+.btn.green {
+  background: var(--success);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
+.btn.green:hover {
+  background: #059669;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ===== Формулы ===== */
+.formula-box {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text-main);
+  line-height: 1.5;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 8px;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.fraction .numerator {
+  border-bottom: 2px solid var(--text-main);
+  padding: 0 8px 4px;
+}
+
+.fraction .denominator {
+  padding: 4px 8px 0;
+}
+
+/* ===== Обратная связь ===== */
+.feedback {
+  display: none;
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin: 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.feedback.show {
+  display: block;
+  animation: fadeIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.feedback.error {
+  background: #FEF2F2;
+  color: #991B1B;
+  border-left: 4px solid var(--error);
+}
+
+.feedback.success {
+  background: #ECFDF5;
+  color: #065F46;
+  border-left: 4px solid var(--success);
+}
+
+/* ===== Подсказка ===== */
+.hintPanel {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  transition: box-shadow 0.2s;
+}
+
+.hintPanel:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04); }
+
+.hintHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary-dark);
+  user-select: none;
+  transition: background 0.2s;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+}
+
+.hintHeader:hover { background: var(--border); }
+.hintIcon { font-size: 18px; }
+
+.hintArrow {
+  margin-left: auto;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hintPanel.open .hintArrow { transform: rotate(180deg); }
+
+.hintContent {
+  display: none;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  font-weight: 600;
+  background: #FFFFFF;
+}
+
+.hintPanel.open .hintContent {
+  display: block;
+  animation: slideDown 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Сравнение ===== */
+.compareSection { margin: 18px 0 22px; }
+
+.compareHeading {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.compareRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.compareValue {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+}
+
+.compareValue.blue { color: var(--primary); }
+.compareValue.orange { color: var(--accent); }
+
+.compareRow select {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 6px 3px;
+  background: var(--bg-body);
+  color: var(--text-main);
+}
+
+/* ===== Подпись ===== */
+.signature {
+  position: absolute;
+  bottom: 16px;
+  left: 24px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ===== Адаптив ===== */
+@media (max-width: 850px) {
+  body { padding: 8px; }
+
+  .container {
+    height: auto;
+    min-height: calc(100vh - 16px);
+    padding: 16px 16px 48px;
+  }
+
+  .workspace { grid-template-columns: 1fr; }
+  .tabs { gap: 8px; }
+  .tab { font-size: 11px; padding: 10px 4px; }
+  .graphCard { min-height: 350px; }
+  .controlCard { overflow: visible; }
+  canvas { max-height: none; }
+  .signature { left: 20px; bottom: 14px; }
+}
+
+@media (max-width: 480px) {
+  .tab { font-size: 10px; }
+  .compareRow { grid-template-columns: 1fr 56px 1fr; }
+}
+
+@media (max-height: 760px) and (min-width: 851px) {
+  .container { min-height: 0; }
+  header { padding: 14px; }
+  .card { padding: 16px; }
+  .field { margin-bottom: 12px; }
+  .btn { padding: 12px; }
+  .hintPanel { margin-top: 12px; }
+  canvas { max-height: 55vh; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>ГАРМОНИЧЕСКИЕ КОЛЕБАНИЯ</h1>
+  <svg class="waveDecoration" viewBox="0 0 900 30" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 15 Q55 -10 110 15 T220 15 T330 15 T440 15 T550 15 T660 15 T770 15 T900 15"
+      fill="none" stroke="#ffffff" stroke-width="4"/>
+  </svg>
+</header>
+
+<div class="tabs">
+  <button type="button" class="tab active" data-mode="graph">📈 График колебаний</button>
+  <button type="button" class="tab" data-mode="parameters">🎯 Параметры колебаний</button>
+  <button type="button" class="tab" data-mode="comparison">⚖️ Сравнение колебаний</button>
+</div>
+
+<div class="workspace">
+  <div class="card graphCard">
+    <div class="graphTitle" id="graphTitle">Постройте график колебаний</div>
+    <canvas id="canvas" width="900" height="540" aria-label="График гармонических колебаний"></canvas>
+  </div>
+
+  <div class="card controlCard">
+    <h2 id="controlTitle">Выберите параметры колебаний</h2>
+    <div id="controls"></div>
+    <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+    <div id="buttons"></div>
+
+    <div class="hintPanel" id="hintPanel">
+      <button type="button" class="hintHeader" id="hintHeader" aria-expanded="false">
+        <span class="hintIcon">💡</span>
+        <span>Подсказка</span>
+        <span class="hintArrow">▼</span>
+      </button>
+      <div class="hintContent" id="hintContent"></div>
+    </div>
+  </div>
+</div>
+
+<div class="signature">АлексеЕВа</div>
+</div>
+
+<script>
+"use strict";
+
+/* ===== Константы ===== */
+const COLORS = {
+  blue: "#2563EB",
+  orange: "#D35BCA",
+  green: "#10B981",
+  red: "#EF4444"
+};
+
+const LEFT = 90;
+const RIGHT = 845;
+const TOP = 65;
+const BOT = 440;
+const ZERO = (TOP + BOT) / 2;
+
+const GRAPH_W = RIGHT - LEFT;
+const GRAPH_H = BOT - TOP;
+
+const CURVE_SEGMENTS = 1400;
+const Y_SCALE_FACTOR = 0.43;
+const AMPLITUDE_MARGIN = 1.25;
+const PERIOD_LABEL_Y = 470;
+
+const CLEAN_PERIODS = [
+  { T: 0.25, nu: 4 }, { T: 0.5, nu: 2 }, { T: 0.8, nu: 1.25 }, { T: 1, nu: 1 },
+  { T: 1.25, nu: 0.8 }, { T: 2, nu: 0.5 }, { T: 2.5, nu: 0.4 }, { T: 4, nu: 0.25 },
+  { T: 5, nu: 0.2 }, { T: 10, nu: 0.1 }
+];
+
+const BASE_PERIODS = [2, 3, 4, 6];
+
+/* ===== Состояние ===== */
+const state = {
+  mode: "graph",
+  task: {},
+  lastDraw: null,
+  previous: {
+    amplitude: null,
+    periodIndex: null,
+    unit: null,
+    type: null
+  }
+};
+
+/* ===== DOM ===== */
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const controls = document.getElementById("controls");
+const buttons = document.getElementById("buttons");
+const feedback = document.getElementById("feedback");
+const hintPanel = document.getElementById("hintPanel");
+const hintHeader = document.getElementById("hintHeader");
+const hintContent = document.getElementById("hintContent");
+const graphTitle = document.getElementById("graphTitle");
+const controlTitle = document.getElementById("controlTitle");
+
+/* ===== HiDPI ===== */
+const dpr = window.devicePixelRatio || 1;
+canvas.width = 900 * dpr;
+canvas.height = 540 * dpr;
+ctx.scale(dpr, dpr);
+
+let resizeTimer = null;
+
+/* ===== Утилиты ===== */
+function rnd(a, b) {
+  return Math.floor(Math.random() * (b - a + 1)) + a;
+}
+
+function fmt(v, d = 8) {
+  if (!Number.isFinite(v)) return "";
+  return Number(v.toFixed(d)).toString().replace(".", ",");
+}
+
+function approxEqual(a, b) {
+  return Number.isFinite(a) && Number.isFinite(b) &&
+    Math.abs(a - b) <= Math.max(1e-8, Math.abs(b) * 1e-8);
+}
+
+function compare(a, b) {
+  if (approxEqual(a, b)) return "=";
+  return a > b ? ">" : "<";
+}
+
+/* ===== Сообщения ===== */
+function message(html, type) {
+  feedback.innerHTML = html;
+  feedback.className = "feedback";
+  // Перезапуск анимации появления
+  void feedback.offsetWidth;
+  feedback.className = "feedback show " + type;
+}
+
+function clearMessage() {
+  feedback.className = "feedback";
+  feedback.innerHTML = "";
+}
+
+/* ===== Подсказка ===== */
+function setHint(html) {
+  hintContent.innerHTML = html;
+  hintPanel.classList.remove("open");
+  hintHeader.setAttribute("aria-expanded", "false");
+}
+
+function toggleHint() {
+  const open = hintPanel.classList.toggle("open");
+  hintHeader.setAttribute("aria-expanded", String(open));
+}
+
+hintHeader.addEventListener("click", toggleHint);
+
+/* ===== Режимы ===== */
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll(".tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === m);
+  });
+  clearMessage();
+
+  switch (m) {
+    case "graph": graphMode(); break;
+    case "parameters": parameterMode(); break;
+    case "comparison": comparisonMode(); break;
+  }
+}
+
+document.querySelectorAll(".tab").forEach(b => {
+  b.addEventListener("click", () => setMode(b.dataset.mode));
+});
+
+/* ===== Отрисовка ===== */
+function text(s, x, y, size = 15, align = "center", color = "#000", weight = "600") {
+  ctx.fillStyle = color;
+  ctx.font = weight + " " + size + "px Montserrat";
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillText(s, x, y);
+}
+
+function base(unit = "м") {
+  ctx.clearRect(0, 0, 900, 540);
+
+  // Сетка
+  ctx.strokeStyle = "#F1F5F9";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+
+  for (let i = 1; i <= 8; i++) {
+    const xx = LEFT + i * (GRAPH_W / 8);
+    ctx.moveTo(xx, TOP);
+    ctx.lineTo(xx, BOT);
+  }
+
+  const stepY = GRAPH_H / 8;
+  for (let i = 1; i <= 4; i++) {
+    ctx.moveTo(LEFT, ZERO + i * stepY);
+    ctx.lineTo(RIGHT, ZERO + i * stepY);
+    ctx.moveTo(LEFT, ZERO - i * stepY);
+    ctx.lineTo(RIGHT, ZERO - i * stepY);
+  }
+  ctx.stroke();
+
+  // Оси
+  ctx.strokeStyle = "#0F172A";
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(LEFT, TOP - 20);
+  ctx.lineTo(LEFT, BOT + 5);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(LEFT, ZERO);
+  ctx.lineTo(RIGHT + 22, ZERO);
+  ctx.stroke();
+
+  // Стрелка оси t
+  ctx.beginPath();
+  ctx.moveTo(RIGHT + 22, ZERO);
+  ctx.lineTo(RIGHT + 10, ZERO - 6);
+  ctx.lineTo(RIGHT + 10, ZERO + 6);
+  ctx.closePath();
+  ctx.fillStyle = "#0F172A";
+  ctx.fill();
+
+  // Стрелка оси x
+  ctx.beginPath();
+  ctx.moveTo(LEFT, TOP - 20);
+  ctx.lineTo(LEFT - 6, TOP - 8);
+  ctx.lineTo(LEFT + 6, TOP - 8);
+  ctx.closePath();
+  ctx.fill();
+
+  text("x, " + unit, LEFT - 18, TOP - 35, 19, "center", "#0F172A", "800");
+  text("t, с", RIGHT + 8, ZERO + 35, 19, "end", "#0F172A", "800");
+  text("0", LEFT - 20, ZERO + 20, 15, "end", "#0F172A", "700");
+}
+
+function curveValue(type, A, T, t) {
+  const phase = 2 * Math.PI * t / T;
+  if (type === "sin") return A * Math.sin(phase);
+  if (type === "cos") return A * Math.cos(phase);
+  return 0;
+}
+
+function getPeakCandidates(g, maxT) {
+  const peaks = [];
+  if (g.type === "sin") {
+    for (let t = g.T / 4; t <= 2 * maxT; t += g.T) peaks.push(t);
+  } else {
+    for (let t = g.T; t <= 2 * maxT; t += g.T) peaks.push(t);
+  }
+  return peaks;
+}
+
+// Выбор позиций подписей «1» и «2», чтобы они не пересекались
+function chooseLabelPositions(list, maxT, x, y) {
+  const first = list[0];
+  const second = list[1];
+  const peaks1 = getPeakCandidates(first, maxT);
+  const peaks2 = getPeakCandidates(second, maxT);
+
+  let best = null;
+  let bestScore = -Infinity;
+
+  for (const t1 of peaks1) {
+    const x1 = x(t1);
+    const y1 = y(curveValue(first.type, first.A, first.T, t1));
+    const otherY1 = y(curveValue(second.type, second.A, second.T, t1));
+    const separation1 = Math.abs(y1 - otherY1);
+
+    for (const t2 of peaks2) {
+      const x2 = x(t2);
+      const y2 = y(curveValue(second.type, second.A, second.T, t2));
+      const otherY2 = y(curveValue(first.type, first.A, first.T, t2));
+      const separation2 = Math.abs(y2 - otherY2);
+      const horizontalDistance = Math.abs(x1 - x2);
+
+      let score = separation1 + separation2 + Math.min(horizontalDistance, 120) * 0.2;
+      if (horizontalDistance < 38) score -= 90;
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = { t1, t2 };
+      }
+    }
+  }
+  return best || { t1: peaks1[0] || first.T, t2: peaks2[0] || second.T };
+}
+
+// Аккуратная стрелка: остриё и изящные «плечи»
+function drawArrow(x, fromY, toY, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Древко
+  ctx.beginPath();
+  ctx.moveTo(x, fromY);
+  ctx.lineTo(x, toY);
+  ctx.stroke();
+
+  // Наконечник: острый кончик + тонкие «плечи»
+  const headLen = 7;   // длина наконечника
+  const headW = 4.2;   // полуширина плеч
+  ctx.beginPath();
+  ctx.moveTo(x, toY - headLen);
+  ctx.lineTo(x - headW, toY + 1);
+  ctx.lineTo(x, toY - 2);
+  ctx.lineTo(x + headW, toY + 1);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawGraphs(list, unit = "м") {
+  state.lastDraw = { list, unit };
+  base(unit);
+
+  const maxA = Math.max(...list.map(g => g.A));
+  const maxT = Math.max(...list.map(g => g.T));
+
+  const scale = maxA * AMPLITUDE_MARGIN;
+  const verticalRange = GRAPH_H * Y_SCALE_FACTOR;
+
+  function x(t) { return LEFT + t / (2 * maxT) * GRAPH_W; }
+  function y(v) { return ZERO - (v / scale) * verticalRange; }
+
+  // Деления по оси t
+  for (let i = 1; i <= 8; i++) {
+    const t = 2 * maxT * i / 8;
+    const xx = x(t);
+    ctx.strokeStyle = "#0F172A";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(xx, ZERO - 5);
+    ctx.lineTo(xx, ZERO + 5);
+    ctx.stroke();
+    text(fmt(t, 5), xx, ZERO + 20, 12, "center", "#0F172A", "600");
+  }
+
+  // Кривые
+  list.forEach(g => {
+    ctx.strokeStyle = g.color;
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+
+    for (let i = 0; i <= CURVE_SEGMENTS; i++) {
+      const t = 2 * maxT * i / CURVE_SEGMENTS;
+      const v = curveValue(g.type, g.A, g.T, t);
+      const xx = x(t);
+      const yy = y(v);
+      if (i === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  });
+
+  // Отметки амплитуды и периода
+  list.forEach(g => {
+    [g.A, -g.A].forEach(value => {
+      const yy = y(value);
+      ctx.strokeStyle = "#0F172A";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(LEFT - 5, yy);
+      ctx.lineTo(LEFT + 5, yy);
+      ctx.stroke();
+
+      text(fmt(value, 4), LEFT - 14, yy, g.orange ? 22 : 16, "end",
+        g.orange ? COLORS.orange : "#0F172A", "600");
+
+      if (g.showDashes) {
+        ctx.save();
+        ctx.strokeStyle = COLORS.orange;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(LEFT + 7, yy);
+        ctx.lineTo(RIGHT, yy);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    if (g.orange) {
+      text("A = " + fmt(g.A, 4) + " " + g.unit, LEFT + 50, TOP + 7, 22, "left",
+        COLORS.orange, "600");
+
+      const px = x(g.T);
+      ctx.beginPath();
+      ctx.arc(px, ZERO, 6, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.orange;
+      ctx.fill();
+
+      // Число периода под точкой — на него указывает стрелка
+      text(fmt(g.T, 5), px, ZERO + 20, 12, "center", COLORS.orange, "600");
+
+      text("T = " + fmt(g.T, 5) + " с", px, PERIOD_LABEL_Y, 22, "center",
+        COLORS.orange, "600");
+
+      // Стрелка: от подписи вверх к числу периода (длина и положение сохранены)
+      drawArrow(px, PERIOD_LABEL_Y - 12, ZERO + 33, COLORS.orange);
+    }
+  });
+
+  // Подписи «1» и «2» для режима сравнения
+  if (list.length === 2 && list[0].label && list[1].label) {
+    const positions = chooseLabelPositions(list, maxT, x, y);
+    const labels = [
+      { g: list[0], t: positions.t1 },
+      { g: list[1], t: positions.t2 }
+    ];
+
+    labels.forEach(item => {
+      const g = item.g;
+      const px = x(item.t);
+      const py = y(curveValue(g.type, g.A, g.T, item.t));
+      text(g.label, px, py - 22, 23, "center", g.color, "900");
+    });
+  }
+}
+
+/* ===== Общие хелперы форм ===== */
+function applyValidation(fields, ok) {
+  Object.keys(fields).forEach(k => {
+    fields[k].classList.remove("correct", "wrong");
+    fields[k].classList.add(ok[k] ? "correct" : "wrong");
+  });
+}
+
+function renderActionButtons({ checkLabel, checkClass, onCheck, onNext }) {
+  buttons.innerHTML = `
+    <button type="button" class="btn ${checkClass}" id="check">${checkLabel}</button>
+    <button type="button" class="btn orange" id="next" style="display:none">Следующее задание →</button>
+  `;
+  document.getElementById("check").onclick = onCheck;
+  document.getElementById("next").onclick = onNext;
+}
+
+/* ===== Режим «График» ===== */
+function graphMode() {
+  clearMessage();
+  graphTitle.textContent = "Постройте график колебаний";
+  controlTitle.textContent = "Выберите параметры колебаний";
+
+  controls.innerHTML = `
+    <div class="field">
+      <label for="initial">Начальное положение</label>
+      <select id="initial">
+        <option value="equilibrium">Положение равновесия (синус)</option>
+        <option value="extreme">Крайнее положение (косинус)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="A">Амплитуда A, м</label>
+      <input id="A" type="number" min="0.0001" max="10" step="any" placeholder="Например, 0,5">
+      <div class="hintText">Больше 0 и не больше 10 м.</div>
+    </div>
+    <div class="field">
+      <label for="T">Период T, с</label>
+      <input id="T" type="number" min="0.01" max="100" step="any" placeholder="Например, 4">
+    </div>
+  `;
+
+  buttons.innerHTML = `
+    <button type="button" class="btn" id="start">▶ ПУСК</button>
+    <button type="button" class="btn orange" id="next" style="display:none">Следующий пример →</button>
+  `;
+
+  setHint("Амплитуда A — максимальное отклонение тела от положения равновесия.<br>Период T — время одного полного колебания.");
+  base("м");
+
+  document.getElementById("start").onclick = startGraph;
+  document.getElementById("next").onclick = () => {
+    document.getElementById("A").value = "";
+    document.getElementById("T").value = "";
+    base("м");
+    clearMessage();
+    document.getElementById("next").style.display = "none";
+  };
+}
+
+function startGraph() {
+  clearMessage();
+  const Ainput = document.getElementById("A");
+  const Tinput = document.getElementById("T");
+  const A = Ainput.valueAsNumber;
+  const T = Tinput.valueAsNumber;
+
+  if (Ainput.value.trim() === "" || !Number.isFinite(A) || A <= 0 || A > 10) {
+    message("Введите амплитуду больше 0 и не больше 10 м.", "error");
+    Ainput.classList.add("wrong");
+    return;
+  }
+
+  if (Tinput.value.trim() === "" || !Number.isFinite(T) || T < 0.01 || T > 100) {
+    message("Введите период от 0,01 до 100 секунд.", "error");
+    Tinput.classList.add("wrong");
+    return;
+  }
+
+  Ainput.classList.remove("wrong");
+  Tinput.classList.remove("wrong");
+
+  const initial = document.getElementById("initial").value;
+  const type = initial === "equilibrium" ? "sin" : "cos";
+  const unit = A < 1 ? "см" : "м";
+  const graphA = unit === "см" ? A * 100 : A;
+
+  drawGraphs([{
+    A: graphA, T, type, color: COLORS.blue,
+    orange: true, showDashes: true, unit
+  }], unit);
+
+  document.getElementById("next").style.display = "block";
+
+  const nu = 1 / T;
+  const nuStr = Number(nu.toFixed(2)).toString().replace(".", ",");
+  const T_str = fmt(T, 4);
+
+  message(
+    `Частота колебания равна <span class="formula-box">ν = <span class="fraction"><span class="numerator">1</span><span class="denominator">T</span></span> = <span class="fraction"><span class="numerator">1</span><span class="denominator">${T_str} с</span></span> = ${nuStr} Гц</span>`,
+    "success"
+  );
+}
+
+/* ===== Генераторы заданий ===== */
+function getPeriodPair() {
+  let available = CLEAN_PERIODS
+    .map((p, i) => ({ ...p, index: i }))
+    .filter(p => p.index !== state.previous.periodIndex);
+
+  if (state.previous.periodIndex !== null) {
+    const previous = CLEAN_PERIODS[state.previous.periodIndex];
+    available = available.filter(p =>
+      !approxEqual(p.T, previous.nu) && !approxEqual(p.nu, previous.T)
+    );
+  }
+
+  if (available.length === 0) {
+    available = CLEAN_PERIODS.map((p, i) => ({ ...p, index: i }));
+  }
+
+  const selected = available[rnd(0, available.length - 1)];
+  state.previous.periodIndex = selected.index;
+  return selected;
+}
+
+function getAmplitude() {
+  const available = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]
+    .filter(a => a !== state.previous.amplitude);
+
+  if (available.length === 0) return state.previous.amplitude || 1;
+
+  const value = available[rnd(0, available.length - 1)];
+  state.previous.amplitude = value;
+  return value;
+}
+
+function getCurveType() {
+  const types = ["sin", "cos"];
+  const available = types.filter(t => t !== state.previous.type);
+  const result = available.length > 0
+    ? available[rnd(0, available.length - 1)]
+    : types[rnd(0, 1)];
+  state.previous.type = result;
+  return result;
+}
+
+function getUnit() {
+  const unit = state.previous.unit === "м" ? "см" : "м";
+  state.previous.unit = unit;
+  return unit;
+}
+
+/* ===== Режим «Параметры» ===== */
+function parameterMode() {
+  clearMessage();
+  const pair = getPeriodPair();
+  const A = getAmplitude();
+  const T = pair.T;
+  const nu = pair.nu;
+  const type = getCurveType();
+  const unit = getUnit();
+
+  const graphA = unit === "см" ? A * 100 : A;
+  state.task = { A, T, nu, type, unit };
+
+  graphTitle.textContent = "Определите параметры колебаний";
+  controlTitle.textContent = "Определите параметры колебаний";
+
+  drawGraphs([{
+    A: graphA, T, type, color: COLORS.blue, unit, showDashes: false
+  }], unit);
+
+  controls.innerHTML = `
+    <div class="field">
+      <label for="ansInitial">Начальное положение</label>
+      <select id="ansInitial">
+        <option value="">Выбери ответ</option>
+        <option value="equilibrium">Положение равновесия</option>
+        <option value="extreme">Крайнее положение</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ansA">Амплитуда A, м</label>
+      <input id="ansA" type="number" min="0.0001" step="any">
+    </div>
+    <div class="field">
+      <label for="ansT">Период T, с</label>
+      <input id="ansT" type="number" min="0.01" step="any">
+    </div>
+    <div class="field">
+      <label for="ansNu">Частота ν, Гц</label>
+      <input id="ansNu" type="number" min="0.01" step="any">
+    </div>
+  `;
+
+  renderActionButtons({
+    checkLabel: "Проверить",
+    checkClass: "green",
+    onCheck: checkParameters,
+    onNext: parameterMode
+  });
+
+  setHint("Частота — величина, обратная периоду.");
+}
+
+function checkParameters() {
+  const fields = {
+    initial: document.getElementById("ansInitial"),
+    A: document.getElementById("ansA"),
+    T: document.getElementById("ansT"),
+    nu: document.getElementById("ansNu")
+  };
+
+  const correct = {
+    initial: state.task.type === "sin" ? "equilibrium" : "extreme",
+    A: state.task.A,
+    T: state.task.T,
+    nu: state.task.nu
+  };
+
+  const ok = {
+    initial: fields.initial.value === correct.initial,
+    A: approxEqual(fields.A.valueAsNumber, correct.A),
+    T: approxEqual(fields.T.valueAsNumber, correct.T),
+    nu: approxEqual(fields.nu.valueAsNumber, correct.nu)
+  };
+
+  applyValidation(fields, ok);
+
+  if (Object.values(ok).every(Boolean)) {
+    const graphA = state.task.unit === "см" ? state.task.A * 100 : state.task.A;
+    drawGraphs([{
+      A: graphA, T: state.task.T, type: state.task.type,
+      color: COLORS.blue, orange: true, showDashes: true,
+      unit: state.task.unit
+    }], state.task.unit);
+
+    message("🎉 Отлично! Все параметры определены верно!", "success");
+    document.getElementById("check").disabled = true;
+    document.getElementById("next").style.display = "block";
+  } else {
+    message("Попробуйте ещё раз! Исправьте ответы, выделенные красным.", "error");
+  }
+}
+
+/* ===== Режим «Сравнение» ===== */
+function comparisonMode() {
+  clearMessage();
+  const baseT = BASE_PERIODS[rnd(0, BASE_PERIODS.length - 1)];
+  const ratio = [2, 3][rnd(0, 1)];
+
+  const T1 = baseT;
+  const T2 = baseT * ratio;
+
+  const amps = [1, 2, 3, 4];
+  const A1 = amps[rnd(0, amps.length - 1)];
+  const A2 = amps[rnd(0, amps.length - 1)];
+
+  const types = ["sin", "cos"];
+  const type1 = types[rnd(0, 1)];
+  const type2 = types[rnd(0, 1)];
+
+  state.task = {
+    A1, A2, T1, T2,
+    nu1: 1 / T1, nu2: 1 / T2,
+    type1, type2
+  };
+
+  graphTitle.textContent = "Сравните колебания";
+  controlTitle.textContent = "Сравните параметры колебаний";
+
+  drawGraphs([
+    { A: A1, T: T1, type: type1, color: COLORS.blue, label: "1" },
+    { A: A2, T: T2, type: type2, color: COLORS.orange, label: "2" }
+  ], "м");
+
+  controls.innerHTML = `
+    <div class="compareSection">
+      <div class="compareHeading">Амплитуда</div>
+      <div class="compareRow">
+        <div class="compareValue blue">A₁</div>
+        <select id="cA" aria-label="Сравнение амплитуд">
+          <option value="">?</option>
+          <option value=">">&gt;</option>
+          <option value="<">&lt;</option>
+          <option value="=">=</option>
+        </select>
+        <div class="compareValue orange">A₂</div>
+      </div>
+    </div>
+    <div class="compareSection">
+      <div class="compareHeading">Период</div>
+      <div class="compareRow">
+        <div class="compareValue blue">T₁</div>
+        <select id="cT" aria-label="Сравнение периодов">
+          <option value="">?</option>
+          <option value=">">&gt;</option>
+          <option value="<">&lt;</option>
+          <option value="=">=</option>
+        </select>
+        <div class="compareValue orange">T₂</div>
+      </div>
+    </div>
+    <div class="compareSection">
+      <div class="compareHeading">Частота</div>
+      <div class="compareRow">
+        <div class="compareValue blue">ν₁</div>
+        <select id="cNu" aria-label="Сравнение частот">
+          <option value="">?</option>
+          <option value=">">&gt;</option>
+          <option value="<">&lt;</option>
+          <option value="=">=</option>
+        </select>
+        <div class="compareValue orange">ν₂</div>
+      </div>
+    </div>
+  `;
+
+  renderActionButtons({
+    checkLabel: "Проверить",
+    checkClass: "green",
+    onCheck: checkComparison,
+    onNext: comparisonMode
+  });
+
+  setHint('<span style="font-size:15px;font-weight:600;color:#0F172A">Чем больше период, тем меньше частота.</span>');
+}
+
+function checkComparison() {
+  const fields = {
+    A: document.getElementById("cA"),
+    T: document.getElementById("cT"),
+    nu: document.getElementById("cNu")
+  };
+
+  const correct = {
+    A: compare(state.task.A1, state.task.A2),
+    T: compare(state.task.T1, state.task.T2),
+    nu: compare(state.task.nu1, state.task.nu2)
+  };
+
+  const ok = {
+    A: fields.A.value === correct.A,
+    T: fields.T.value === correct.T,
+    nu: fields.nu.value === correct.nu
+  };
+
+  applyValidation(fields, ok);
+
+  if (Object.values(ok).every(Boolean)) {
+    message("Прекрасно! Всё верно!", "success");
+    document.getElementById("check").disabled = true;
+    document.getElementById("next").style.display = "block";
+  } else {
+    message("Попробуйте ещё раз! Исправьте ответы, выделенные красным.", "error");
+  }
+}
+
+/* ===== Сброс подсветки при вводе ===== */
+controls.addEventListener("input", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") {
+    e.target.classList.remove("correct", "wrong");
+    clearMessage();
+  }
+});
+
+/* ===== Ресайз ===== */
+window.addEventListener("resize", () => {
+  if (state.lastDraw) {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      drawGraphs(state.lastDraw.list, state.lastDraw.unit);
+    }, 150);
+  }
+});
+
+/* ===== Старт ===== */
+setMode("graph");
+</script>
+</body>
+</html>
